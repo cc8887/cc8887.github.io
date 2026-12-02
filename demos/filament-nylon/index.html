@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="交互对照：尼龙薄织物的掠射透肤、条带反光、拉伸变薄与 UV 破洞。"><title>尼龙透肤实验 · cc8887</title><link rel="stylesheet" href="lab.css"></head>
+<body><main><nav><a href="../../">cc8887</a><a href="../">作品展示</a><a href="../../blog/filament-nylon.html">技术拆解</a></nav>
+<header><p class="tag">MATERIAL STUDY / NYLON</p><h1>一层薄纱，为什么会像丝袜？</h1><p>同一盏灯、同两根弧面试样。左边保留肌肤色底材，右边加一层尼龙。拖拽右边的织物，观察它什么时候变薄，又在哪里破开。</p></header>
+<section class="lab" aria-label="尼龙材质交互实验"><div>
+<div class="stage"><canvas id="scene" tabindex="0" aria-label="三维材质对照。按左右方向键改变抓点，上下方向键调整拉伸，空格切换拉伸，R 复原。" aria-describedby="hint"></canvas><img id="fallback" src="cover.jpg" alt="无 WebGL 时显示弧面尼龙的实际渲染对照" hidden><div class="captions"><span>01 / 裸底材</span><span id="label">02 / 尼龙覆盖</span></div></div>
+<p id="hint">拖右侧试样可捏起织物，松手回弹；继续拉至阈值会撕裂。只看材质变化，可拖动拉伸滑块。</p>
+</div><aside><p class="tag">参数面板</p>
+<label>纱线粗细 <output id="dOut">20 D</output><input id="denier" type="range" min="8" max="80" value="20"></label>
+<label>局部拉伸 <output id="sOut">0%</output><input id="strain" type="range" min="0" max="100" value="0"></label>
+<label>灯位 <output id="lOut">−28°</output><input id="light" type="range" min="-82" max="82" value="-28"></label>
+<label>观察通道<select id="mode"><option value="0">完整材质</option><option value="1">不透明度</option><option value="2">方向性高光</option><option value="3">UV 破洞遮罩</option></select></label>
+<div class="toggles"><label><input type="checkbox" id="grain" checked> 显示针织纹</label><label><input type="checkbox" id="sheen" checked> 显示条带反光</label></div>
+<div class="actions"><button id="rip">撕出破口</button><button id="reset">复原</button></div><p class="state" role="status" id="state">织物完好</p>
+</aside></section>
+<section class="notes"><div><h2>先比较边缘和中央</h2><p>正中容易看到底材；靠轮廓视线斜切薄纱，覆盖感更重。切到「不透明度」更容易看出这层变化。</p></div><div><h2>拉开的是织物，不只是颜色</h2><p>顶点随抓点抬起，同一区域的覆盖率下降。破洞写在 UV 坐标里，松手后仍留在同一块织物上。</p></div></section>
+<footer>基于 <a href="https://play.liyue.io/filament/">李岳的 Filament · 织物实验室</a> 所做的独立技术复现。使用自制试样，不包含原站图像、模型或代码。<a href="../../blog/filament-nylon.html">阅读源码拆解与复现边界</a></footer>
+</main><script src="lab.js" defer></script></body></html>

@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="逐段拆解 Filament · 织物实验室的丝袜渲染：掠射覆盖率、方向性反光、应变、破洞与透射阴影。"><title>丝袜材质如何做到透肤、反光与抽丝 · cc8887</title><link rel="stylesheet" href="../assets/css/main.css"><link rel="stylesheet" href="../assets/css/blog.css"><style>
+.filament-article{max-width:790px;margin:0 auto;color:#eee7df;font:17px/1.85 system-ui,sans-serif}.filament-article h1{font-size:clamp(2.05rem,5vw,3.65rem);line-height:1.15;margin:.45em 0}.filament-article h2{font-size:1.42rem;margin:2em 0 .4em}.filament-article p{margin:.72em 0}.filament-article a{color:#ffd1a0;text-decoration:underline;text-underline-offset:.22em}.filament-article pre{padding:1rem;border:1px solid #594e42;background:#181c20;overflow:auto;font:14px/1.65 ui-monospace,monospace}.filament-article figure{margin:1.6rem 0}.filament-article img{display:block;width:100%;height:auto;border:1px solid #594e42}.filament-article figcaption,.filament-source{color:#c3bcb1;font-size:.94rem}.filament-article li{margin:.35em 0}.filament-article callout{display:block;border-inline-start:2px solid #d09257;padding-left:1rem}
+</style></head><body class="blog-body"><div class="blog-shell">
+<header class="blog-header"><a class="blog-brand" href="../">cc8887<span> / 技术手记</span></a><nav class="blog-nav" aria-label="站点导航"><a href="../">首页</a><a href="./">文章</a><a href="../demos/">作品展示</a></nav></header>
+<main class="blog-main filament-article"><p class="blog-kicker">Rendering Notes / Sheer Nylon</p><h1>丝袜材质如何做到<br>透肤、反光与抽丝？</h1>
+<p>只给模型套一层固定透明度的黑色，会得到灰黑滤镜，不会得到薄丝袜。李岳的 <a href="https://play.liyue.io/filament/">Filament · 织物实验室</a> 把<strong>覆盖、反光、变形和破损分开计算</strong>，再由应变与 UV 把它们联系起来。掠射处更浓、亮带顺着织向走、拉开的局部更透明、松手后破口仍在织物上，这是四个不同现象。</p>
+<p><a href="../demos/filament-nylon/">打开独立复现</a> · <a href="../demos/filament-nylon/lab.js">阅读复现源码</a></p>
+<figure><a href="../demos/filament-nylon/"><img src="../demos/filament-nylon/cover.jpg" width="1280" height="720" alt="默认灯位下的渲染截图：左侧裸底材，右侧覆盖薄纱，既可见底色又有冷色条带高光"></a><figcaption>自制弧面试样的实际渲染；左侧裸底材，右侧加一层尼龙。不是原站截图。</figcaption></figure>
+<h2>观察依据</h2>
+<p>在云端读取原网页交付的 HTML，定位内联的 Three.js 场景、GLSL 和布料更新逻辑。下文的「原站」只指这一公开前端快照，不推断作者未公开的工程，也不把滑块刻度当作织物物性实测。</p>
+<h2>一、透肤是几何问题，不是一张黑色贴图</h2>
+<p>原站把底材与尼龙做成两张网格。底材先正常落入深度缓冲；尼龙使用双面透明材质，关闭自己的深度写入。织物覆盖先由 Denier 参数给一个基值，再由视线与法线夹角修正：正看时能看到更多底色，沿轮廓斜看时光路更长，覆盖更高。原站用绝对点积，让正反面都能得到视角因子。</p>
+<pre><code>mu = |N · V|
+base = 0.246 + 0.006 × denier
+coverage ≈ 1 − (1 − base) ^ (1 / max(0.20, mu ^ 0.71))</code></pre>
+<p>上式只描述原站素色分支的基础覆盖，不含针织、破边和拉伸修正。以 20 D 为例，基值约 0.366；同一块布从 μ=1 变到 μ=0.25 时，这一步的覆盖约从 0.37 变到 0.71。原站的花纹袜走单独的纱线贴图分支，不是把同一公式换个颜色。</p>
+<h2>二、条带反光跟着织向，而不是贴在屏幕上</h2>
+<p><code>knitDetail</code> 在 UV 中做经向细线与周期线圈，用 <code>fwidth</code> 判断纹理在屏幕上是否已小到分不清；其中最细的丝线分量会随之淡出，降低摩尔纹。<code>stripReflection</code> 把半程向量分别投到两条织向轴上，给两个方向不同的高光宽度。原站又叠了宽柔光、窄亮带和边缘反光，因此侧光扫过时不像整面一起泛白。拉起来以后，织向主要由变形后位置和 UV 的屏幕导数重建；部分贴合区域混回静止织向。</p>
+<h2>三、捏起来的形变如何传给材质</h2>
+<p>原站点选的是织物三角形，拖动时用射线与拖动平面求位移。JavaScript 以 1/90 秒固定步长推进物理：抓点拉动局部节点，邻接节点传递位移，腿部碰撞则把穿入的节点推回表面。<code>updateMeshStrain</code> 对照变形前后的两条切向、面积比和最长轴伸长，再叠加抓点附近的载荷权重；跨接缝区域走另一条按邻边长度计算的分支。结果写进顶点属性 <code>stretch</code>，GPU 在三角形内插值。</p>
+<pre><code>remainingFiber ≈ 1 / (1 + 2.65 × clamp(stretch, 0, 5))
+thinCoverage ≈ 1 − (1 − coverage) ^ remainingFiber</code></pre>
+<p>这解释了为何「拉薄」不等于挖洞：单位面积里纱线变稀，但没有消失。原站还会按剩余纱线保留细条反光，花纹分支有另外的稀疏规则。原站撕裂判定比较的是拖动长度与一个由弹性、D 数调节的阈值，并不是上式的某个物理断裂点。</p>
+<h2>四、洞记在 UV，阴影也得认这个洞</h2>
+<figure><img src="../demos/filament-nylon/tear-study.jpg" width="1280" height="610" alt="拉薄时的织物、松手保留的破洞、同一个破洞的 UV 覆盖图"><figcaption>实际操作截图：左，捏起拉薄但尚未破；中，拉过阈值并松手，洞口仍留在织物上；右，只看同一个洞口的 UV 覆盖。</figcaption></figure>
+<p>每侧有一张 1024×1536 的 CanvasTexture。撕裂时在布料 UV 上画不规则洞口、抽丝梯和残留丝线，不删三角形。R 控制存留纱线，G 标记结构开口，B 用来识别聚拢的纱线。片元低覆盖处丢弃，边缘则读邻近的 G 值来推导变厚的洞唇。因为 UV 跟着顶点走，布回弹后孔洞不会滑回屏幕上的旧位置。原站还处理了腰裆两块 UV 岛跨缝盖章、重叠撕裂和撤销。</p>
+<p>原站从灯方向另画每侧的深度与纱线覆盖图，底材着色器再查它们；织物变形、遮罩或相关参数改变时才重绘。这里容易漏掉：只在可见材质挖孔，却保留旧的底材阴影，孔洞看起来仍是脏黑的一块。</p>
+<h2>复现了什么，省略了什么</h2>
+<ul>
+<li><strong>保留：</strong>双层弧面、掠射覆盖、可移动灯位、方向性高光、针织细纹、拉伸时覆盖下降、会随形变走且松手不消失的破口。三个诊断通道可以分别看覆盖率、高光和遮罩。</li>
+<li><strong>替代：</strong>WebGL 2 直接画网格，不引入 Three.js。试样局部位移是参数化位移，回弹是阻尼弹簧，拉伸量取位移权重而非实测面积比。UV 破损由最多四个程序形状即时计算，不是 Canvas 纹理盖章。三个表面共 76,032 个提交三角形，静止后不持续重绘。</li>
+<li><strong>未复现：</strong>原站人体、裙摆、布料节点求解、身体碰撞、双面折叠、跨 UV 岛撕裂、投影纱线阴影、声音触觉。对照的目标是材质读感，不是原站玩法或资产。</li>
+</ul>
+<p>迁移到 UE / Godot 时，建议先把覆盖、织向高光和 UV 破损做成可分别开关的材质，再接布料模拟的应变数据。等看到拉起时的底材阴影确实失真，再增加灯空间覆盖图。不要为了复制原站细节，把额外阴影 pass 一开始就放进移动端预算。</p>
+<p class="filament-source">一手来源：<a href="https://play.liyue.io/filament/">李岳 · Filament 公开页面与内联客户端源码</a>；定位线索 <code>createLeg</code>、<code>stockingShader</code>、<code>updateMeshStrain</code>、<code>tear</code>、<code>yarnShadows</code>。取样 SHA-256：<code style="overflow-wrap:anywhere">a1e05fa238b58bb9733917eca1ab7337697f18685110edc77370fb07d57df4d3</code>。复现不分发原站源码或模型。</p>
+</main><footer class="blog-footer"><a href="../demos/filament-nylon/">返回交互演示</a> · <a href="./">更多技术手记</a></footer></div></body></html>
