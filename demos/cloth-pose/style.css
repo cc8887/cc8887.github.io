@@ -4,3 +4,5 @@
 @media(max-width:790px){.workspace{grid-template-columns:1fr}.stage{height:clamp(350px,56svh,550px)}aside{padding:17px}.range{margin:16px 0}.toggle button{flex:0 1 auto}}@media(max-width:380px){.overlay span{display:none}}
 
 .back{float:right;color:var(--accent);text-underline-offset:.25em;font-size:.9rem}
+
+.shake-panel{margin-top:18px;padding:14px;border:1px solid #48665f;border-radius:13px;background:#1d302f}.shake-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.shake-heading span{color:var(--accent);font-size:.875rem}.shake-panel .range{margin:12px 0}.shake-panel button{width:100%;min-height:44px}.cam button{min-width:44px;min-height:44px}
