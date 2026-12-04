@@ -10,11 +10,12 @@
 <div class="actions"><button id="play" class="primary" aria-pressed="false">播放演示</button><button id="reset">回正</button></div>
 <section class="shake-panel" aria-labelledby="shake-title">
 <div class="shake-heading"><h3 id="shake-title">抖动实验</h3><span id="shake-state" role="status">就绪</span></div>
-<p>胸部支撑和贴身衣料先一起动，腰侧布料最后回稳。切换内层视图可直接看支撑模型。</p>
+<p>骨骼版用两根辅助骨带动胸部支撑和贴身衣料，腰侧余摆保留为 Blend Shape。用同一姿势对比两种驱动。</p>
+<div class="toggle" aria-label="主体驱动方式"><button id="drive-bones" aria-pressed="true">骨骼版</button><button id="drive-ref" aria-pressed="false">原顶点版</button></div>
 <div class="range"><label for="strength">抖动幅度</label><output id="strength-out" for="strength">75%</output><input id="strength" type="range" min="25" max="100" value="75"></div>
 <button id="shake" class="primary" aria-pressed="false">播放抖动</button>
 <button id="support-view" type="button" aria-pressed="false" style="margin-top:8px">查看内层支撑</button>
 </section>
 <hr><h3>怎么比较</h3><p>前弯约 24°，再左右扭转约 24°。在同一姿态切换两种模式，留意受拉侧的长斜褶，以及受压侧腰边的短褶。</p>
 <p><a href="guide.html" style="color:var(--accent);text-underline-offset:.2em">制作指引：新模型如何做 Blend Shape</a></p><p class="small">原版白衬衫网格 · 手工设计的姿态修形 · 非实时物理布料</p>
-</aside></div></main><script type="module" src="./lab-support.js"></script></body></html>
+</aside></div></main><script type="module" src="./lab-bones.js"></script></body></html>
