@@ -1,13 +1,19 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="白衬衫弯腰与扭转的实时姿态对照"><title>白衬衫姿态实验</title><link rel="stylesheet" href="./style.css"></head><body>
-<main><header><span class="tag">TAILORING LAB</span><a class="back" href="../">返回作品展示</a><h1>白衬衫姿态实验</h1><p>让衬衫跟随上身前弯与扭转，观察布面、门襟和扣子。</p></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="白衬衫弯腰与扭转的实时姿态对照"><title>白衬衫姿态实验</title><link rel="stylesheet" href="./style.css?v=shake1"></head><body>
+<main><header><span class="tag">TAILORING LAB</span><a class="back" href="../">返回作品展示</a><h1>白衬衫姿态实验</h1><p>观察上身前弯、扭转，以及停下后衣料怎样回稳。</p></header>
 <div class="workspace">
-<section class="stage" aria-label="三维衣片预览"><div id="view"></div><div class="overlay"><strong id="mode">姿态修形</strong><span>拖动旋转 · 滚轮缩放</span></div><div id="err" hidden role="alert">当前浏览器未能启动 WebGL 2，建议使用启用硬件加速的浏览器重试。</div><div class="cam"><button id="front">正面</button><button id="angle">斜视</button><button id="side">侧面</button></div></section>
+<section class="stage" aria-label="三维衣片预览"><div id="view"></div><div class="overlay"><strong id="mode">姿态修形</strong><span>拖动旋转 · ＋／− 缩放</span></div><div id="err" hidden role="alert">当前浏览器未能启动 WebGL 2，建议使用启用硬件加速的浏览器重试。</div><div class="cam"><button id="front">正面</button><button id="angle">斜视</button><button id="side">侧面</button><button id="near" aria-label="放大">＋</button><button id="far" aria-label="缩小">−</button></div></section>
 <aside>
 <h2>姿态控制</h2>
 <div class="toggle" aria-label="变形方式"><button id="skin" aria-pressed="false">只蒙皮</button><button id="correct" aria-pressed="true">加布面修形</button></div>
 <div class="range"><label for="bend">前弯</label><output id="bendout" for="bend">0°</output><input id="bend" type="range" min="0" max="32" value="0"><div class="marks"><span>直立</span><span>32°</span></div></div>
 <div class="range"><label for="twist">左右扭转</label><output id="twistout" for="twist">0°</output><input id="twist" type="range" min="-34" max="34" value="0"><div class="marks"><span>左 34°</span><span>右 34°</span></div></div>
 <div class="actions"><button id="play" class="primary" aria-pressed="false">播放演示</button><button id="reset">回正</button></div>
+<section class="shake-panel" aria-labelledby="shake-title">
+<div class="shake-heading"><h3 id="shake-title">抖动实验</h3><span id="shake-state" role="status">就绪</span></div>
+<p>从当前姿势开始：上身先晃动，腰侧布料随后回稳。切到「只蒙皮」可对比。</p>
+<div class="range"><label for="strength">抖动幅度</label><output id="strength-out" for="strength">75%</output><input id="strength" type="range" min="25" max="100" value="75"></div>
+<button id="shake" class="primary" aria-pressed="false">播放抖动</button>
+</section>
 <hr><h3>怎么比较</h3><p>前弯约 24°，再左右扭转约 24°。在同一姿态切换两种模式，留意受拉侧的长斜褶，以及受压侧腰边的短褶。</p>
 <p><a href="guide.html" style="color:var(--accent);text-underline-offset:.2em">制作指引：新模型如何做 Blend Shape</a></p><p class="small">原版白衬衫网格 · 手工设计的姿态修形 · 非实时物理布料</p>
-</aside></div></main><script type="module" src="./lab.js"></script></body></html>
+</aside></div></main><script type="module" src="./lab-shake.js"></script></body></html>
