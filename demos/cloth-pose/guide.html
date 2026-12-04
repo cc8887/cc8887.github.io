@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="从新模型制作姿态驱动布料修形：建模、蒙皮、组合姿态、Blend Shape 导出与验收。">
+<title>从新模型做姿态驱动布料修形 · cc8887</title>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../../assets/css/blog.css">
+<style>.guide{max-width:820px;margin:auto;line-height:1.85}.guide h2{margin:2rem 0 .55rem;font-size:1.45rem}.guide a{text-underline-offset:.2em}.guide table{border-collapse:collapse;width:100%;margin:1rem 0}.guide th,.guide td{padding:.65rem;text-align:left;border-bottom:1px solid #555}.guide li{margin:.35rem 0}.guide pre{white-space:pre-wrap;line-height:1.6;padding:1rem;border:1px solid #566477;background:#17212e;border-radius:10px}.guide .note{border-left:3px solid #a1d8c6;padding-left:1rem}@media(max-width:550px){.guide th,.guide td{padding:.4rem}}</style>
+</head>
+<body class="blog-body"><div class="blog-shell">
+<header class="blog-header"><a class="blog-brand" href="../../">cc8887<span> / 作品展示</span></a><nav class="blog-nav" aria-label="站点导航"><a href="../">作品展示</a><a href="./">打开演示</a></nav></header>
+<main class="blog-main guide">
+<p class="blog-kicker">Technical guide / Pose-space deformation</p>
+<h1 class="blog-heading">从新模型做布料姿态修形</h1>
+<p class="blog-lead">骨骼负责弯腰和扭转，Blend Shape 只负责骨骼做不好的部分：体积过渡、衣服压褶和牵引线。</p>
+<p class="note">当前网页用 JavaScript 混合等价的顶点偏移。下面是把同样的思路真正做成 Blender Shape Keys、UE Morph Targets 或 Godot Blend Shapes 的生产流程。</p>
+<h2>1. 先做基础网格和蒙皮</h2>
+<ul>
+<li>在绑定姿势确定衣服版型。给下缘、腰、侧缝和门襟留连续边环；想做成立体的褶子，局部要有顶点可折。导出前确定拓扑、三角化规则和顶点顺序，之后所有形态都用同一网格。不要给每个姿态重新拓扑、焊点或改变顶点数量。</li>
+<li>用胸廓、脊柱、骨盆分配权重。上身前侧的主形随胸廓一起下弯、扭转，在下缘到腰部才逐渐混合到骨盆。门襟两侧对应点权重尽量一致。先关闭所有修形，试深弯、左右扭和叠加；如果大轮廓本身不跟骨骼走，先改权重。</li>
+</ul>
+<h2>2. 在 Blender 做 1 个 Basis 和 5 个修形</h2>
+<p>先做能覆盖目标动作范围的端点，例如前弯 32°、左右各 34°。这些是本演示的示例角度，不是所有角色都要用的限制。</p>
+<table><thead><tr><th>命名示例</th><th>需要修的内容</th></tr></thead><tbody>
+<tr><td>Basis</td><td>绑定姿势原网格；没有额外偏移。</td></tr>
+<tr><td>Bend</td><td>下缘向腰压近，留少量受压褶；上半布面不塌。</td></tr>
+<tr><td>Twist_L / Twist_R</td><td>一侧用长斜褶引向腰；另一侧在腰边留短褶。左右分别检查，不盲目镜像不对称服装。</td></tr>
+<tr><td>BendTwist_L / BendTwist_R</td><td>从纯蒙皮后的组合动作另做一张完整修形；移除横勒门襟的折线，复核侧腰和扣件。</td></tr></tbody></table>
+<p><strong>最快的制作办法：</strong>选中原始衣片，在「物体数据属性 → Shape Keys」点两次「＋」：第一次生成 Basis，第二次生成第一个相对键，例如 Bend。把其他键归零，将 Bend 设为 1；编辑的是同拓扑、绑定空间中的衣片顶点；用对应骨骼姿态预览结果。退出编辑后把这个键在 0 和 1 之间拖一遍，确认 0 能回到只蒙皮结果。每个修形都相对 Basis，不以另一个姿态键为基准。在受压侧压出少量短褶，受拉侧留一两条有起止、有渐隐的斜褶。大轮廓用低频修改，最细的皱纹可交给法线贴图。</p>
+<p><strong>如果用了一张已经摆好姿势的雕刻或离线模拟网格：</strong>不能把它直接当 Shape Key 塞回绑定网格，导出后骨骼会再变换一次。在线性混合蒙皮下，把同一坐标系中的「目标布面 − 只蒙皮布面」逐顶点乘上该顶点混合蒙皮矩阵线性部分的逆，得到绑定空间偏移。若开启保体积蒙皮或其他非线性变形，要用匹配实际运行路径的反解，不能直接套这个逆矩阵。先拿一个组合姿态，确认导出后的顶点能重建目标，再批量做其余姿态。</p>
+<h2>3. 用相对角度驱动，避免把组合形态叠两次</h2>
+<p>读取胸廓<strong>相对骨盆</strong>的前倾、扭转，归一化到 0–1。左右扭转分别进入左、右两个区间。如下权重适用于上表的「完整组合修形」：组合达到满角度时只用组合形态，不再同时加满前弯和纯扭转。</p>
+<pre> b = 归一化前弯，u = 归一化扭转幅值（符号选择左 / 右）
+ Basis（隐式）    = (1-b) × (1-u)
+ Bend             = b × (1-u)
+ Twist_该侧       = (1-b) × u
+ BendTwist_该侧   = b × u</pre>
+<p>扣件不要跟着单独的骨骼动画漂移。近景展示可以把纽扣绑定到变形后衣片三角形的三个顶点，按重心坐标取位置、按面方向取旋转；引擎里的简化版也可给纽扣同样的蒙皮权重和修形偏移。</p>
+<h2>4. 导出和验收</h2>
+<ul>
+<li><strong>UE：</strong>从 Blender 导出带骨骼与 Shape Keys 的 FBX；导入时启用 Morph Targets。用 Anim Blueprint 按两轴权重驱动 Morph；用 Pose Driver 时，要验证组合姿态和权重和上面的设计一致。</li>
+<li><strong>Godot / Web：</strong>用带皮肤与 Morph Targets 的 GLB。Godot 用 MeshInstance3D 的 Blend Shape 权重；Web 用对应的 Morph 权重。确认目标在蒙皮前应用，不要再给绑定空间偏移手动乘一次骨骼矩阵。</li>
+<li><strong>最低验收组合：</strong>直立、纯弯、纯扭、两侧满角度组合，再检查 50% 前弯＋50% 扭转以及过零。观察侧面主形有没有跟着躯干走、门襟是否穿插、纽扣是否漂、褶皱是否突然跳边。顶点正常，也要检查导出后法线和褶子高光。</li>
+</ul>
+<p>适合角度可控、需要稳定画风的角色。手抓、道具顶撞、惯性回弹等任意接触，姿态修形本身不负责，另做局部动态层。</p>
+<p><a href="./">返回互动演示</a> · <a href="https://docs.blender.org/manual/en/latest/animation/shape_keys/introduction.html">Blender Shape Keys</a> · <a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#morph-targets">glTF 变形顺序</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-morph-target-pipeline-in-unreal-engine">UE Morph Target</a> · <a href="https://docs.godotengine.org/en/stable/classes/class_meshinstance3d.html#class-meshinstance3d-method-set-blend-shape-value">Godot Blend Shape</a></p>
+</main><footer class="blog-footer">© cc8887 · <a href="../">返回作品展示</a></footer></div></body></html>
