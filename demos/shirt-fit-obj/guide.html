@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="从已穿衣的成人胸像制作共用支撑骨、姿态修形和实时惯性：Blender 流程与验收。">
+<title>带衣胸像：骨骼惯性与衬衫褶皱制作指南</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main.guide{max-width:860px;margin:auto;padding:clamp(22px,5vw,62px) 24px 60px;line-height:1.8} .guide h1{font-size:clamp(2rem,4.8vw,3.35rem);line-height:1.14}.guide h2{font-size:1.35rem;margin:0 0 .6rem}.guide section{border-top:1px solid #37485a;padding:1.5rem 0}.guide p{font-size:1rem;color:#cedbea;margin:.65rem 0}.guide li{padding-bottom:.5rem}.guide strong,.guide code{color:#b1eadc}.guide dl{line-height:1.65}.guide dt{font-weight:650;color:#e3eef5}.guide dd{margin:0 0 1rem;color:#cfdeeb}.guide .key{border-left:3px solid #a5d8cb;padding:.4rem 1rem;background:#202e3d}.guide footer{font-size:.875rem;line-height:1.7}
+</style>
+</head>
+<body><main class="guide">
+<nav class="links" aria-label="作品导航"><a href="./">打开联动演示</a><a href="../">返回作品展示</a><a href="../cloth-pose/guide.html">旧版五种修形指引</a></nav>
+<header><div class="marker">TAILORING LAB <span>制作指南</span></div>
+<h1>带衣胸像：骨骼惯性与衬衫褶皱</h1>
+<p>输入是一件已经穿在成人角色上的衣服。目标不是重新做裸体或实时仿真，而是让胸前体积、衬衫褶皱和过渡动作各自由合适的系统控制。</p></header>
+<p class="key"><strong>先分责任：</strong>腰胸骨架管整体姿态；左右辅助骨管胸前有托举的体积与惯性；衣料 Blend Shape 管特定姿势下的褶皱。贴身布面共享辅助骨，松布只吃少量或不吃辅助骨权重。</p>
+<section>
+<h2>1. 从带衣模型提取衣片和内层支撑</h2>
+<ol>
+<li>先保留源件，记下比例、正面和导入轴向，确定一个直立中性姿势。若已经有衣服子网格，直接保留；若人物和衣服是同一张扫描或生成网格，沿领口、袖口、门襟与侧缝切出可动衣片，必要时只重拓扑胸到腰。外观先投射回新网格，不需要重做全部人物。</li>
+<li>在衣服下面搭一个简化人台，保留胸廓、肩、腰以及有托举时的连续前侧轮廓；它只负责支撑、间隙检查或离线碰撞。不要让外层衣服沿两颗球逐点贴合；胸前布面可以跨过中间凹处，再自然接到侧面和下缘。先用正面和侧面对齐体积，再做动作。</li>
+<li>保留低变形锚点：领口、扣合门襟和腰线。把贴合前片、胸下过渡、松布腰侧分区标记。最终游戏可删除被衣服完全遮住的人台面；制作和检查时要保留。</li>
+</ol>
+</section>
+<section>
+<h2>2. 绑定两层，让胸前体积跟着胸廓走</h2>
+<p>在 <code>Chest</code> 下新增左右支撑辅助骨，骨根靠近胸廓，避免把转轴放在衣服最前端。内层和贴合衣片使用相对应的渐变权重：支撑区由辅助骨主导，往胸下和侧缝过渡到胸骨、再过渡到腰。门襟和扣件避免被左右骨分别拉扯；对会变形的门襟，扣件可绑到衣片三角形的重心坐标，而不是单独平移。</p>
+<p><strong>先测无惯性的大姿势。</strong>在约 30° 前弯侧视中，带托举的前侧和下缘应作为一段体积随胸廓转下去；腰侧布面才是主要压缩区。若下缘被压平，先移动胸骨/腰骨的权重过渡，不要加大胸前尺寸或叠一圈褶皱来掩盖。</p>
+</section>
+<section>
+<h2>3. 在衣片上做五个姿态修形</h2>
+<dl>
+<dt>前弯、左扭、右扭、前弯＋左扭、前弯＋右扭</dt>
+<dd>先用无修形的蒙皮结果做参照，再雕刻或用离线布料仿真得到目标。保持同一拓扑和顶点顺序。仅做首个模型时，先通过「单侧扭转端点＋中间姿势」的形状检查，再复制到五种。</dd>
+<dt>褶皱线从哪里来</dt>
+<dd>在领口、扣件、侧缝和腰边标出约束点，观察姿态改变后的拉伸与压缩。拉力线标示力往哪走，不等于折脊；受压区的折脊通常横过主要压缩方向。硬挺衬衫优先用少量有起止、宽度渐变的主褶：受拉侧多为舒展布面和长斜纹，受压侧才聚成短褶，别画成整片等距波浪。引导点绑定在衣片三角形上，随其运动而不是留在世界坐标。</dd>
+<dt>回到绑定空间再做形态键</dt>
+<dd>动作姿势下雕好的网格不能原样存成蒙皮之前的 Shape Key，否则骨架会再推一次。在线性蒙皮下，用每点加权骨骼变换反解姿势目标；若用 Blender Preserve Volume（双四元数），用同一种蒙皮做反解或改用一致的线性蒙皮重验。先关闭已有修形再测目标重播。不要在做完五个键后重新拓扑。</dd>
+</dl>
+<p>可用双轴插值避免叠加过头。设前弯量 <code>b</code>、当前扭转侧的量 <code>t</code> 均归一化到 0–1：前弯权重 <code>b(1−t)</code>，该侧扭转 <code>(1−b)t</code>，该侧组合 <code>bt</code>。这里组合键是<strong>完整组合目标</strong>，并非只修前弯和扭转相加误差的残差键。左右以语义标签交接；不同工具的数值正负不一定相同。</p>
+</section>
+<section>
+<h2>4. 接入惯性，而不是播放一条固定抖动曲线</h2>
+<p>让主姿态先即时跟随，独立的阻尼弹簧追踪前弯和扭转目标，把两者的<strong>差值</strong>转成辅助骨在胸廓局部坐标的少量旋转与位移。前弯主要是俯仰和上下滞后，扭转主要是侧向滞后以及两侧相反的前后移动。限定最大偏移，停手自然衰减；镜头转动不能触发，暂停、切镜和跳帧时可把历史状态归零。</p>
+<p>运行时顺序可以理解为<strong>绑定空间合成布面修形 → 两根辅助骨和腰胸骨架共同蒙皮 → 确定扣件位置</strong>。如需松松的下摆延迟，可另加小幅辅助动画，但不要让整件衣服跟胸前刚性摇动。布面修形看姿态，辅助骨看姿态变化，二者不抢同一任务。</p>
+</section>
+<section>
+<h2>5. 验收顺序</h2>
+<ol>
+<li>关惯性，检查直立、左右各一个扭转端点、前弯、两个组合端点和若干中间姿势。用相同镜头比较“只看蒙皮”和“加姿态修形”。重点看胸下弧、门襟、扣子、腰侧和侧缝；端点不穿也不保证中间帧不穿。</li>
+<li>开惯性，比较慢推、快速折返、停手和 0% 对照，再切到人台视图验证不是只有衬衫在动。检查回稳后是否回到同一姿态，并逐帧看是否有脱离、穿插或褶皱忽然翻侧。</li>
+<li>要进 UE 或 Godot，再单独验证导出的骨骼轴、左右方向、Shape Key 名称、组合端点和中间姿势，并测目标设备。网页用现成模型验证过浏览器交互；不是实时布料碰撞或内衣材料仿真，也不等于已验证引擎导入。</li>
+</ol>
+</section>
+<footer><a href="./">回到白衬衫试穿演示</a></footer>
+</main></body></html>

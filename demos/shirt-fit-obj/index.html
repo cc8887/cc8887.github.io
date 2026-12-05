@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="以提供的 OBJ 网格截面为基础，展示白衬衫的独立网格、骨骼跟随与姿态修形。"><title>白衬衫试穿：姿态与惯性</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><nav class="links" aria-label="作品导航"><a href="../">作品展示</a><a href="guide.html">制作指南</a><a href="../cloth-pose/">旧版对照</a></nav><div class="marker">TAILORING LAB <span>OBJ FIT / POSE STUDY</span></div><h1>白衬衫试穿：姿态与惯性</h1><p>用裁切重建的带衣胸像测试骨骼惯性和姿态褶皱。快速调整前弯或扭转，比较衣身如何跟随和回稳。</p></header>
+<div class="workspace">
+ <section class="stage" aria-label="交互三维视窗"><div id="view"></div><div class="stage-top"><strong id="layerName">衬衫 + 姿态修形</strong><span>拖动换视角 · 滚轮缩放</span></div>
+ <div class="camera" role="group" aria-label="视角"><button data-camera="front">正面</button><button data-camera="three" aria-pressed="true">斜侧</button><button data-camera="side">侧面</button><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button></div>
+ <p id="load" role="status">正在载入三维模型…</p></section>
+ <aside class="panel"><h2>姿态控制</h2>
+ <div class="switch" role="group" aria-label="对照模式"><button data-mode="fit" aria-pressed="true">加姿态修形</button><button data-mode="skin">只看蒙皮</button><button data-mode="form">看拟合人台</button></div>
+ <label for="bend">前弯 <output id="bd">0°</output></label><input id="bend" type="range" min="0" max="32" value="0"><div class="ruler"><span>直立</span><span>32°</span></div>
+ <label for="twist">扭转 <output id="td">0°</output></label><input id="twist" type="range" min="-34" max="34" value="0"><div class="ruler"><span>左 34°</span><span>右 34°</span></div>
+ <div class="actions"><button id="play" class="primary" aria-pressed="false">播放动作</button><button id="corner">组合姿态</button><button id="reset">回正</button></div>
+ <div class="actions"><button id="inertia" aria-pressed="false">播放惯性晃动</button></div>
+ <label for="strength">晃动幅度 <output id="strengthValue">100%</output></label><input id="strength" type="range" min="0" max="125" value="100">
+ <div class="note"><b>怎么比较</b><p>点「侧面」，将前弯拉到 32°、扭转保持 0°，看胸下缘随胸廓转动、腰侧布面独立压缩。也可点「组合姿态」，再切换「加姿态修形 / 只看蒙皮」。相机和姿势不变，重点看受压一侧的腰褶；另一侧应舒展，胸前不应一起起波纹。前弯和扭转已联动惯性。快速拖动或折返，内层与贴身布面会滞后并回稳；慢调时接近跟随。「晃动幅度」设为 0% 可以对比。也可用「播放惯性晃动」在固定姿势单独预览。</p></div>
+ </aside>
+</div>
+<section class="method"><div class="label">制作流程</div><div><h3>从 OBJ 取上身截面</h3><p>对齐轴向，沿腰到颈部取 103 层截面。手臂与头部不进入网页，肩颈的开边重新收口。</p></div><div><h3>独立衬衫打版</h3><p>围绕拟合代理重建衣身，保留 V 领、门襟、袖口和扣子，胸前布面跨过轮廓凹处，腰侧斜褶依门襟与侧缝分别收尾。</p></div><div><h3>腰胸骨架、两根辅助骨</h3><p>内层和贴身布面共用左右辅助骨权重，带阻尼回稳；前弯、左右扭转及两种组合的布面修形在网页实时混合。不是实时布料物理解算。</p></div></section>
+<footer>此页只含裁切、重建后的上身代理和衬衫，没有上传原始完整 OBJ。<span id="counts"></span></footer>
+</main><script type="module" src="preview.min.js"></script></body></html>
