@@ -3,7 +3,7 @@ export const MAX_HOLES=10;
 export const wrapU=u=>((u%1)+1)%1;
 export const deltaU=(u,v)=>wrapU(u-v+.5)-.5;
 export function tearGate({enabled,elapsed,dist,stretch,base=0,band}){
- return enabled&&elapsed>=2&&dist>=.105&&stretch-Math.max(0,base)>=.040&&stretch>=(band?.165:.070);
+ return enabled&&elapsed>=2&&dist>=(band?.18:.105)&&stretch-Math.max(0,base)>=.040&&stretch>=(band?.102:.070);
 }
 export function stain(holes,u,v,stretch,du,dv,band){
  u=wrapU(u);

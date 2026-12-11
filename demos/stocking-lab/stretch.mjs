@@ -1,7 +1,9 @@
 import * as T from './vendor/three.module.js';
 import {TAU,TOP,sectionPoint,clamp} from './model.mjs';
-import {makeStocking,garmentConfig,COLUMNS,ROWS,BODY,vertexAt,clothPoint,centerAt,pullAt,localStrain} from './whole-shape.mjs';
+import {makeStocking,garmentConfig,COLUMNS,ROWS,BODY,vertexAt,clothPoint,centerAt,localStrain} from './whole-shape.mjs';
 import {extract,readPose,diagnostic,LOW,HIGH,DEFAULT_SOFT} from './native-shape.mjs?v=body2';
+import {stableHold} from './steady-grip.mjs';
+import {impactProfile} from './impact-profile.mjs?v=3';
 import {createSim} from './physics/sim.mjs?v=body2';
 import {skinClearance} from './skin-clearance.mjs?v=body2';
 import {stockingMaterial} from './whole-material.mjs';
@@ -51,8 +53,9 @@ function dress(test){
  const cap=new T.Mesh(new T.CircleGeometry(1,60),skin);cap.rotation.x=-Math.PI/2;
  cap.scale.set(.217,.192,1);cap.position.y=2.45;
  cloth.mesh.renderOrder=1;group.add(leg.mesh,cloth.mesh,cap);
- return {group,cloth,tex,update(raw){
-  const profile=raw?extract(formMesh,raw):null;
+ return {group,cloth,tex,update(raw,loaded=null,releaseFrame=-1){
+  const extracted=raw?extract(formMesh,raw):null;
+  const profile=extracted?impactProfile(extracted,loaded,releaseFrame<0?-1:releaseFrame*(92/50)):null;
   leg.update((v,u)=>{
    const a=u*TAU,p=sectionPoint(v,a,0,0);
    if(!profile||v<LOW||v>HIGH)return p;
@@ -72,7 +75,7 @@ const left=dress(false),right=dress(true);
 left.update(null);right.update(null);
 let renderer, sim, raw=null,busy=false,dirty=0,needs=true,last=0,play=0;
 let yaw=0,pitch=.022,viewName='front', targetT=.82,targetS=DEFAULT_SOFT,shownT=0,shownS=DEFAULT_SOFT;
-let gesture=null,rotation=null,release=0,notice=0;
+let gesture=null,rotation=null,release=0,notice=0,loaded=null;
 const controls=$('solverControls'), ray=new T.Raycaster(), ndc=new T.Vector2();
 function status(t){$('pullState').textContent=t;}
 function tearStatus(extra=''){warn.textContent='破损 '+holes.length+' 处'+extra;}
@@ -117,6 +120,7 @@ function hit(e){
 function begin(point,pointer,demo=false){
  play=0;$('play').textContent='播放收紧';release=0;
  const id=vertexAt(point.u,point.v*(ROWS-1)),origin=raw??formMesh.positions;
+ loaded=extract(formMesh,origin);
  gesture={...point,pointer,id,origin,base:localStrain(formMesh.positions,origin,id),started:performance.now(),steps:0,du:0,dv:0,stamped:false,demo};
  canvas.setAttribute('data-grip','');status('拖动中：松手即释放');
 }
@@ -167,8 +171,7 @@ try{
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
 }catch(e){$('fallback').hidden=false;}
 function options(g){
- if(g)return {dt:1/60,damping:4,substeps:3,iterations:7,friction:.16,
-  pinchRadius:-.062,pullVertex:g.id,pullTarget:pullAt(formMesh.positions,g.origin,g.id,g.du,g.dv),pullStiffness:1750};
+ if(g)return stableHold(formMesh.positions,g);
  if(release)return {dt:1/60,damping:release<14?4.5:10,substeps:3,iterations:7,friction:.16};
  return null;
 }
@@ -187,7 +190,7 @@ function frame(now){
    gesture.du=.081*t;gesture.dv=.018*t;
    if(t===1&&gesture.steps>5)end();
   }
-  const g=gesture,opt=options(g);busy=true;dirty=Math.max(0,dirty-1);
+  const g=gesture,opt=options(g),ref=loaded,releaseFrame=release-1;busy=true;dirty=Math.max(0,dirty-1);
   if(release&&++release>50){release=0;status('拖动右侧织物，松手后回弹。');}
   sim.step(shownT,shownT,shownS,opt).then(p=>{
    raw=p;
@@ -204,7 +207,7 @@ function frame(now){
      notice=now;status('局部拉伸 '+Math.round(st*100)+'% · 松手即释放');
     }
    }
-   right.update(raw);needs=true;
+   right.update(raw,ref,releaseFrame);needs=true;
   }).catch(unavailable).finally(()=>busy=false);
  }
  if(needs){render();needs=false;}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="同一组拉扯输入下的 TinyNeDO 实算前后对照：区分抓点抖动、松手细波和材质破损。">
+<title>全袜身拉扯为什么会抖？ · 技术手记</title>
+<link rel="stylesheet" href="../assets/css/main.css"><link rel="stylesheet" href="../assets/css/blog.css"><link rel="stylesheet" href="stocking-jitter/compare.css?v=1">
+</head>
+<body class="blog-body">
+<div class="blog-shell">
+<header class="blog-header">
+ <a class="blog-brand" href="../">cc8887<span> / 技术手记</span></a>
+ <nav class="blog-nav" aria-label="站点导航"><a href="../">首页</a><a href="./">文章</a><a href="../demos/">作品展示</a></nav>
+</header>
+<main class="blog-main jitter">
+ <p class="blog-kicker">Simulation notes / TinyNeDO</p>
+ <h1 class="blog-heading">全袜身拉扯为什么会抖？</h1>
+ <p class="blog-lead">袜身变成一张连续的布以后，手已经停了，抓点还在颤；手一松，腿面又冒出细碎波纹。两种抖法，用了两种修复。</p>
+ <section class="bench" aria-labelledby="bench-title">
+  <div class="bench-top"><h2 id="bench-title">同一次手势，修复前后</h2><span class="tag">云端实算回放</span></div>
+  <p class="small">固定镜头、张力 82%、软度 60%、同一条全袜身网格。两边喂同一条拖动输入，关闭材质破损。</p>
+  <div class="panels">
+   <figure><figcaption><b class="before">修复前</b><span>直接传入抓点 · 原始皮面</span></figcaption><canvas id="old" aria-label="修复前的实际袜口运动"></canvas></figure>
+   <figure><figcaption><b class="after">修复后</b><span>稳住抓点 · 只压掉释手细波</span></figcaption><canvas id="new" aria-label="修复后的实际袜口运动"></canvas></figure>
+  </div>
+  <p id="loadState" class="small" role="status">正在加载实算记录……</p>
+  <fieldset id="controls" disabled>
+   <div class="scrub-line"><label for="frame">时间轴</label><output for="frame" id="frameRead">0.00 秒</output></div>
+   <input id="frame" type="range" min="0" max="66" value="0" step="1">
+   <div class="btns"><button id="play" type="button">播放</button><button data-jump="0" type="button">开始拉开</button><button data-jump="19" type="button">保持拉开</button><button data-jump="33" type="button">松手后</button><label>速度 <select id="speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></label></div>
+   <div class="plot-top"><label>观察曲线 <select id="signal"><option value="grip">抓点向外位移</option><option value="detail">腿面细波</option><option value="skin">袜口下方皮面位移</option></select></label><span><i class="before">● 修复前</i> <i class="after">● 修复后</i></span></div>
+   <div class="chart"><svg id="plot" viewBox="0 0 800 225" aria-label="实算曲线，横轴是模拟时间，纵轴是当前选中的指标"></svg></div>
+   <p id="sample" class="small" aria-live="off"></p>
+  </fieldset>
+ </section>
+ <section class="explain" aria-labelledby="changes">
+  <h2 id="changes">两处改动，解决两种抖动</h2>
+  <div class="steps">
+   <div><h3>按住时：稳住抓点</h3><p>从 256 个袜口布料三角形扩到 2,176 个以后，拉一处不只动袜口，还会牵动相邻布面。之前鼠标输入直接驱动抓点。现在每个求解步把抓点目标向当前输入推进 42%，只在按住阶段把阻尼从 4 提到 11；松手那一刻仍然撤掉拉力。</p></div>
+   <div><h3>松手后：只滤掉细波</h3><p>迁移到全袜身时，漏掉了原有的腿面滤波。现在以开始拉扯前、已经收紧的形状为参照，对位移做局部空间滤波。它不修改 NeDO 的碰撞、布料网格或 UV 破损，也不会把静态压痕抹平。</p></div>
+  </div>
+  <div class="evidence"><h3>这组输入实测到什么</h3><p id="facts">加载数据后显示抓点波动、释手细波和拉开幅度的对照。</p><p class="small">抓点波动用保持段逐步位置二阶差分的均方根；细波用皮面相对已加载形状的相邻点二阶差分。都用场景单位，不是实测毫米。前后匹配的是手势输入，不是相同峰值位移；不能把改善全归到滤波。这里的回放来自云端 Dawn / Mesa 软件适配器实算，不代表真实设备帧率或全袜身所有抓点通过。实时演示仍需要硬件 WebGPU。</p></div>
+  <p class="out"><a href="../demos/stocking-lab/stretch.html">打开实时拉扯实验</a><span>·</span><a href="filament-nylon.html">阅读 UV 破损材质拆解</a><span>·</span><a href="https://github.com/cc8887/cc8887.github.io/blob/950d736b68f019a13ae2e30304787bb02b3aed00/demos/stocking-lab/stretch.mjs">修复前代码</a><span>·</span><a href="https://github.com/cc8887/cc8887.github.io/blob/master/demos/stocking-lab/steady-grip.mjs">稳定抓取代码</a></p>
+ </section>
+</main>
+<footer class="blog-footer">© cc8887 · <a href="./">返回技术手记</a></footer>
+</div>
+<script type="module" src="stocking-jitter/compare.mjs?v=1"></script>
+</body></html>
