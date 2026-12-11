@@ -1,4 +1,4 @@
-import {makeWrap} from './physics/fixture.mjs?v=2';
+import {makeWrap} from './physics/fixture.mjs?v=3';
 import {TAU,CUFF,edge,sectionPoint,clamp} from './model.mjs';
 export const N=7, H=11, LOW=.715, HIGH=.991, C=32, R=5;
 const mid=(N-1)/2, at=j=>LOW+j*(HIGH-LOW)/(H-1);
@@ -28,12 +28,12 @@ export const config={shortening:.23,stiffness:s=>1.85-1.52*clamp(s),stepOptions}
 // measured in the FEM cross-section, not on the visible skin or the cuff.
 const localDepth=(i,k)=>Math.hypot((i-mid)/mid,(k-mid+.30)/mid);
 const softStep=x=>{const f=clamp(x);return f*f*(3-2*f);};
-export function makeCuff({layered=true}={}){
+export function makeCuff({layered=true,garment=null}={}){
  const mesh=makeWrap({cols:C,rows:R,cloth:(i,j)=>{
   const a=TAU*i/C,y=edge(a)-CUFF*(1-j/(R-1));
   return sectionPoint(y,a,0,0,.014);
  },body:{nx:N,ny:H,nz:N,sizeX:.43,sizeY:.68,sizeZ:.38,center:[0,2.1,0],E_outer:425,E_core:425,nu:layered?.40:.43,density:40,tilt:[0,0,0]},
- point:pt,pin:(i,j,k)=>j===0||j===H-1||(layered?localDepth(i,k)<.38:(i===mid&&k===mid))});
+ point:pt,pin:(i,j,k)=>j===0||j===H-1||(layered?localDepth(i,k)<.38:(i===mid&&k===mid)),...garment});
  if(layered){
   const {v0}=mesh.split[0];
   for(let t=0;t<mesh.tets.length;t+=4){

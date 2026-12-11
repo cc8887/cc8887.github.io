@@ -44,7 +44,7 @@ struct SimParams {
     ee_params: vec4<u32>,      // x = max_ee_pairs, y = enable_ee, z = num_capsules, w = use_pin_targets
     wind_vec: vec4<f32>,       // xyz = wind velocity (m/s), w = aero drag coeff (0 = off)
     aniso_params: vec4<f32>,   // x = warp_scale, y = weft_scale, z = aero_lift, w = floor_y
-    cuff_support: vec4<f32>,  // axial guide: x = k/m, y = free travel, z = damping/m
+    cuff_support: vec4<f32>,  // axial guide: x = k/m, y = free travel, z = damping/m, w = minimum rest height (0 disables cutoff)
 };
 
 struct Capsule {
@@ -254,7 +254,7 @@ fn vertex_grad_sdf(@builtin(global_invocation_id) gid: vec3<u32>) {
     g.y += sim.gravity * mass;
     // The lower stocking supports the cuff axially. Layer 0 can still stretch
     // and separate radially; FEM vertices and other demos are unaffected.
-    if (sim.cuff_support.x > 0.0 && rest_pos[i].w < 0.5) {
+    if (sim.cuff_support.x > 0.0 && rest_pos[i].w < 0.5 && (sim.cuff_support.w <= 0.0 || rest_pos[i].y > sim.cuff_support.w)) {
         let slide = x.y - rest_pos[i].y;
         let over = max(abs(slide) - sim.cuff_support.y, 0.0);
         g.y += mass * (sim.cuff_support.x * sign(slide) * over

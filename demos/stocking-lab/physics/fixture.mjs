@@ -165,6 +165,21 @@ else for(const side of [-1,1])body({nx:6,ny:7,nz:6,sizeX:.362,sizeY:.442,sizeZ:.
       faceList.push({ a, b, c, isCloth: false });
     }
   }
+  // Optional fixed lower form: surface contacts only, no tetrahedra or soft-body dynamics.
+  if(local?.collider){
+    const {cols, rows, point}=local.collider;
+    const off=posArr.length/4, layer=layerCounter++;
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+      const p=point(i,j);
+      posArr.push(...p,.055);restArr.push(...p,layer);pinArr.push(1);metaArr.push(0,0,0,0);
+      clusterIdArr.push(clusterOffset+Math.floor(i/4)*Math.ceil(rows/4)+Math.floor(j/4));
+    }
+    clusterOffset+=Math.ceil(cols/4)*Math.ceil(rows/4);
+    for(let i=0;i<cols;i++)for(let j=0;j<rows-1;j++){
+      const a=off+i*rows+j,b=off+((i+1)%cols)*rows+j;
+      faceList.push({a,b,c:a+1,isCloth:false},{a:b,b:b+1,c:a+1,isCloth:false});
+    }
+  }
   const N = posArr.length / 4;
   const F = faceList.length;
   const T = tetList.length;

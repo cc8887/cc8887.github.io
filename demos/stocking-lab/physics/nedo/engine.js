@@ -428,7 +428,7 @@ export class TinyNedoWebGPUSolver {
       weightBytes = await fetch(`${baseUrl}/weights/tiny_nedo_v2_w32.${ext}.bin`, noCache).then((r) => r.arrayBuffer());
     }
     const [physics, tet, nedo, superV3, dat] = await Promise.all([
-      fetch(`${baseUrl}/shaders/physics_grad.wgsl`, noCache).then((r) => r.text()),
+      fetch(`${baseUrl}/shaders/physics_grad.wgsl?v=body2`, noCache).then((r) => r.text()),
       fetch(`${baseUrl}/shaders/tet_grad.wgsl`, noCache).then((r) => r.text()),
       fetch(nedoPath, noCache).then((r) => r.text()),
       fetch(`${baseUrl}/shaders/tiny_nedo_v3_super.wgsl`, noCache).then((r) => r.ok ? r.text() : ""),

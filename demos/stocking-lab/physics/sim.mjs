@@ -1,4 +1,4 @@
-import {TinyNedoWebGPUSolver} from './nedo/engine.js?v=cuff1';
+import {TinyNedoWebGPUSolver} from './nedo/engine.js?v=body2';
 import {NX,NY} from './fixture.mjs';
 import {limitTension} from './load-level.mjs';
 export async function createSim(mesh,profile=null){
@@ -42,7 +42,9 @@ export async function createSim(mesh,profile=null){
     const a=mesh.faces[i]*4,b=mesh.faces[i+1]*4;
     const dx=Math.hypot(mesh.positions[b]-mesh.positions[a],mesh.positions[b+2]-mesh.positions[a+2]);
     const dy=mesh.positions[b+1]-mesh.positions[a+1], len=Math.hypot(dx,dy);
-    const c=dx/len,s=-dy/len,k=1/(1-(profile?.shortening??.155)*t)-1;
+    const y=(mesh.positions[mesh.faces[i]*4+1]+mesh.positions[mesh.faces[i+1]*4+1]+mesh.positions[mesh.faces[i+2]*4+1])/3;
+    const shortening=profile?.shorteningAt?.(y,t)??(profile?.shortening??.155)*t;
+    const c=dx/len,s=-dy/len,k=1/(1-shortening)-1;
     const m00=1+k*c*c,m01=k*c*s,m11=1+k*s*s;
     const d=mesh.faceDmInv;
     // Inverse rest matrix times inverse directional rest shrink in tangent coordinates.

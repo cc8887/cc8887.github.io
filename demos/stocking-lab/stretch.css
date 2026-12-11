@@ -1,0 +1,7 @@
+.stage #view{touch-action:none;cursor:grab}
+.stage #view[data-grip]{cursor:grabbing}
+.stage #view[data-cloth]{cursor:crosshair}
+.stage #view[data-grip]{cursor:grabbing}
+.lab-switch{margin-top:.45rem}.lab-switch a{margin-left:0}.tear-toggle{display:flex;align-items:center;gap:.6rem;margin-top:.65rem;color:#d5e7eb;font-size:.91rem}.tear-toggle input{width:auto;margin:0;min-width:17px;min-height:17px}
+#tearState{font-size:.82rem;color:var(--mint);margin-top:.4rem}
+.views{flex-wrap:wrap}
