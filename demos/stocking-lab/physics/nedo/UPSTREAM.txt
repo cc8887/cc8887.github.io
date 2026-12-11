@@ -1,0 +1,6 @@
+From https://github.com/wrong-nebula/tinyNeDO/tree/d191873e9884e951caafde9fc64914d63d9a00c0
+Locally modified engine and uniform packing for cloth/tet material updates and an
+optional stocking-only axial cuff guide. The physics gradient shader also
+contains the narrow grip and axial guide additions; both are opt-in.
+Parts of demo.js are adapted in ../fixture.mjs to pack the study fixtures.
+See LICENSE and NOTICE.

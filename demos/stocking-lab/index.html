@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="实时调节袜口张力和腿模软硬，观察织物与体积软体的一次接触与回弹。"><title>袜口压痕实验</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lab.css?v=4">
+<main><header><a class="back" href="../">返回作品展示</a><span class="eyebrow">TAILORING LAB / HOSIERY FIT</span><h1>袜口压痕实验</h1><p>袜口放在大腿根部。左侧不收紧，右侧单独调节袜口张力和大腿根部软硬。</p></header>
+<div class="grid"><section class="stage" aria-label="腿模三维对比">
+<div class="labels"><span id="refLabel">左 · 无张力</span><span id="testLabel">右 · 受压试样</span></div>
+<canvas id="view" aria-label="两只穿着长筒丝袜的对照腿模"></canvas>
+<div class="views controls" aria-label="相机"><button id="front">正面</button><button id="angle">斜侧</button><button id="close">袜口特写</button></div>
+<p id="fallback" hidden role="alert">当前浏览器无法启用 WebGL，暂时无法显示 3D 腿模。</p></section>
+<aside><section class="panel"><h2>控制</h2><p id="solverBadge" role="status">正在初始化 TinyNeDO…</p><p id="solverIssue" role="alert" hidden></p><fieldset id="solverControls" disabled aria-label="实时求解参数">
+<div class="label"><label for="tight">袜口张力</label><output id="tVal" for="tight"></output></div><input id="tight" type="range" min="0" max="100" value="82"><div class="ends"><span>不收紧</span><span>高张力</span></div>
+<div class="label"><label for="soft">大腿根部软硬</label><output id="sVal" for="soft"></output></div><input id="soft" type="range" min="0" max="100" value="60"><div class="ends"><span>偏硬</span><span>偏软</span></div>
+<div class="controls presets"><button id="rigid">偏硬</button><button id="pliable">偏软</button><button id="play">播放收紧</button></div><div class="controls presets"><button id="grip" type="button" aria-pressed="false">按住拉开袜口</button><button id="snapDemo" type="button">演示松手</button></div><p id="pullState" role="status">按住拉开，放手即释放。</p></fieldset>
+</section><section class="panel"><h2>看哪里</h2><p>打开「袜口特写」，保持张力不变，切换「偏硬／偏软」。再按住拉开袜口，观察抓点附近的织纹被拉开，松手后收回。腿模内部有较硬的支撑，形变主要留在袜口附近。</p><dl><div><dt>最大内凹 / 上缘外鼓（场景单位 × 100）</dt><dd id="dent"></dd></div></dl></section></aside></div>
+<footer>TinyNeDO 只解算袜口与大腿根部的局部接触。袜口是独立网格，上段袜身随袜口抬起，下段仍用材质表现。此实验只提供硬件 WebGPU 实时求解，不支持预录或插值。拉拽仅作用于独立袜口；松手撤掉拉力，不改变袜口张力。参数未经人体标定。<br>求解器：<a href="https://github.com/wrong-nebula/tinyNeDO">TinyNeDO</a>（Apache 2.0，<a href="physics/nedo/UPSTREAM.txt">本地修改及许可说明</a>）。</footer></main>
+<script type="module" src="lab.mjs?v=clearance1"></script></html>
