@@ -4,7 +4,7 @@ import {makeStocking,garmentConfig,COLUMNS,ROWS,BODY,vertexAt,clothPoint,centerA
 import {extract,readPose,diagnostic,LOW,HIGH,DEFAULT_SOFT} from './native-shape.mjs?v=body2';
 import {stableHold} from './steady-grip.mjs';
 import {impactProfile} from './impact-profile.mjs?v=3';
-import {createSim} from './physics/sim.mjs?v=body2';
+import {createSim} from './physics/sim.mjs?v=settle1';
 import {skinClearance} from './skin-clearance.mjs?v=body2';
 import {stockingMaterial} from './whole-material.mjs';
 import {stain,tornDistance,tearGate,MAX_HOLES} from './tear-uv.mjs';
@@ -76,6 +76,22 @@ left.update(null);right.update(null);
 let renderer, sim, raw=null,busy=false,dirty=0,needs=true,last=0,play=0;
 let yaw=0,pitch=.022,viewName='front', targetT=.82,targetS=DEFAULT_SOFT,shownT=0,shownS=DEFAULT_SOFT;
 let gesture=null,rotation=null,release=0,notice=0,loaded=null;
+const RELEASE_LIMIT=105, CONTACT_DAMPING=.8;
+let releaseEpoch=0,quietSteps=0;
+// Measure the unfiltered solver state, including the soft tissue. Do not count
+// the end of the display filter or the step budget as a settled pose.
+function nearlyStill(p,previous){
+ if(!previous)return false;
+ let sum=0,count=0;
+ for(let v=0;v<formMesh.pinned.length;v++){
+  if(formMesh.pinned[v])continue;
+  const i=v*4,x=p[i]-previous[i],y=p[i+1]-previous[i+1],z=p[i+2]-previous[i+2];
+  const d=x*x+y*y+z*z;
+  if(d>0.003**2)return false;
+  sum+=d;count++;
+ }
+ return count>0&&sum/count<0.00075**2;
+}
 const controls=$('solverControls'), ray=new T.Raycaster(), ndc=new T.Vector2();
 function status(t){$('pullState').textContent=t;}
 function tearStatus(extra=''){warn.textContent='破损 '+holes.length+' 处'+extra;}
@@ -126,14 +142,14 @@ function begin(point,pointer,demo=false){
 }
 function end(){
  if(!gesture)return;
- gesture=null;release=1;dirty=45;
+ gesture=null;release=1;releaseEpoch++;quietSteps=0;dirty=0;
  canvas.removeAttribute('data-grip');status('已松手：实时求解回弹');
 }
 $('snapDemo').onclick=()=>{
  if(!sim||gesture||!raw)return;
- selectView('angle');
- // Middle of the garment, not the old cuff control.
- begin({u:.91,v:19/(ROWS-1)},null,true);
+ selectView('close');
+ // Demonstrate the deformable tissue at the cuff, not the fixed lower form.
+ begin({u:.97,v:33/(ROWS-1)},null,true);
 };
 canvas.onpointerdown=e=>{
  if(e.button!==0||gesture||rotation)return;
@@ -172,7 +188,7 @@ try{
 }catch(e){$('fallback').hidden=false;}
 function options(g){
  if(g)return stableHold(formMesh.positions,g);
- if(release)return {dt:1/60,damping:release<14?4.5:10,substeps:3,iterations:7,friction:.16};
+ if(release)return {dt:1/60,damping:release<14?4.5:10,substeps:3,iterations:7,friction:.16,contactDamping:CONTACT_DAMPING};
  return null;
 }
 function frame(now){
@@ -187,12 +203,21 @@ function frame(now){
   if(!gesture&&!release){shownT+=(targetT-shownT)*.2;shownS+=(targetS-shownS)*.2;}
   if(gesture?.demo){
    const t=clamp((now-gesture.started)/420);
-   gesture.du=.081*t;gesture.dv=.018*t;
+   gesture.du=.132*t;gesture.dv=-.006*t;
    if(t===1&&gesture.steps>5)end();
   }
-  const g=gesture,opt=options(g),ref=loaded,releaseFrame=release-1;busy=true;dirty=Math.max(0,dirty-1);
-  if(release&&++release>50){release=0;status('拖动右侧织物，松手后回弹。');}
+  const g=gesture,opt=options(g),ref=loaded,releaseFrame=release-1,epoch=releaseEpoch;
+  busy=true;dirty=Math.max(0,dirty-1);
   sim.step(shownT,shownT,shownS,opt).then(p=>{
+   if(releaseFrame>=0&&release>0&&epoch===releaseEpoch){
+    quietSteps=nearlyStill(p,raw)?quietSteps+1:0;
+    // Always let the visible impact filter fade through its existing window.
+    const settled=release>=50&&quietSteps>=8;
+    if(settled||release>=RELEASE_LIMIT){
+     release=0;
+     status(settled?'回弹已稳定，可再次拉扯。':'回弹已暂停，可再次拉扯。');
+    }else release++;
+   }
    raw=p;
    if(g&&g===gesture){
     g.steps++;

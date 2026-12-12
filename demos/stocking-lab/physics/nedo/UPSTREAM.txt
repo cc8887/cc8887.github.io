@@ -4,4 +4,5 @@ optional stocking-only axial cuff guide. The physics gradient shader also
 contains the narrow grip and axial guide additions; both are opt-in. The axial guide can be limited to
 upper rest heights so it does not constrain axial drag on the lower stocking.
 Parts of demo.js are adapted in ../fixture.mjs to pack the study fixtures, including the fixed lower-leg collider surface.
+The full-stocking demo additionally enables release-only normal damping for cloth–body mesh contact. Cloth self-contact and the cuff-only demo retain the unmodified response.
 See LICENSE and NOTICE.

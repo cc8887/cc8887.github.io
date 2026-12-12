@@ -11,8 +11,15 @@
  * Types are in engine.d.ts.
  */
 
-import { SIM_PARAMS, DAT_PARAMS, packUniforms } from "./uniforms.js?v=cuff1";
+import { SIM_PARAMS as BASE_SIM_PARAMS, DAT_PARAMS, packUniforms } from "./uniforms.js?v=cuff1";
 import { HASH_TABLE_SIZE, MAX_VT_PAIRS, MAX_EE_PAIRS, encodeSubsteps } from "./step_sequence.js";
+
+// The base shader/layout URLs remain compatible with browser tabs opened
+// before this release. This engine binds the additional trailing vec4.
+const SIM_PARAMS = {
+  ...BASE_SIM_PARAMS, shader: "physics_grad_contact.wgsl", size: BASE_SIM_PARAMS.size + 16,
+  fields: [...BASE_SIM_PARAMS.fields, {name:"contact_response", type:"vec4f", offset:BASE_SIM_PARAMS.size}],
+};
 
 const EXPECTED_V3_WEIGHTS = 13384;
 const EXPECTED_V2_WEIGHTS = 11272;
@@ -271,12 +278,12 @@ export class TinyNedoWebGPUSolver {
         bgAuto(this.pTetElastic, 0, [[0, this.tetUniformBuf], [1, tetsBuf], [2, tetDmBuf], [3, tetMatBuf], [4, this.candidateBuf], [5, this.gradBuf]]),
       ],
       vtContactGrad: [
-        bgAuto(this.pVtContactGrad, 0, [[0, this.simUniformBuf], [1, this.facesBuf]]),
+        bgAuto(this.pVtContactGrad, 0, [[0, this.simUniformBuf], [1, this.facesBuf], [7, restPosBuf]]),
         bgAuto(this.pVtContactGrad, 1, [[0, this.posCurrBuf], [3, this.candidateBuf], [4, this.gradBuf]]),
         bgAuto(this.pVtContactGrad, 2, [[2, vtPairsBuf], [3, pairCountsBuf]]),
       ],
       eeContactGrad: [
-        bgAuto(this.pEeContactGrad, 0, [[0, this.simUniformBuf], [6, edgesBuf]]),
+        bgAuto(this.pEeContactGrad, 0, [[0, this.simUniformBuf], [6, edgesBuf], [7, restPosBuf]]),
         bgAuto(this.pEeContactGrad, 1, [[0, this.posCurrBuf], [3, this.candidateBuf], [4, this.gradBuf]]),
         bgAuto(this.pEeContactGrad, 2, [[3, pairCountsBuf], [4, eePairsBuf]]),
       ],
@@ -428,7 +435,7 @@ export class TinyNedoWebGPUSolver {
       weightBytes = await fetch(`${baseUrl}/weights/tiny_nedo_v2_w32.${ext}.bin`, noCache).then((r) => r.arrayBuffer());
     }
     const [physics, tet, nedo, superV3, dat] = await Promise.all([
-      fetch(`${baseUrl}/shaders/physics_grad.wgsl?v=body2`, noCache).then((r) => r.text()),
+      fetch(`${baseUrl}/shaders/physics_grad_contact.wgsl?v=settle1`, noCache).then((r) => r.text()),
       fetch(`${baseUrl}/shaders/tet_grad.wgsl`, noCache).then((r) => r.text()),
       fetch(nedoPath, noCache).then((r) => r.text()),
       fetch(`${baseUrl}/shaders/tiny_nedo_v3_super.wgsl`, noCache).then((r) => r.ok ? r.text() : ""),
@@ -484,6 +491,7 @@ export class TinyNedoWebGPUSolver {
       ee_params: [MAX_EE_PAIRS, this.eeEnabled(opts) ? 1 : 0, this.activeCapsules, usePinTargets ? 1 : 0],
       wind_vec: [wind[0], wind[1], wind[2], opts.windDrag ?? 0.0],
       cuff_support: opts.cuffSupport ?? [0, 0, 0, 0],
+      contact_response: [opts.contactDamping ?? 0, opts.contactCompressionOnly ? 1 : 0, 0, 0],
       aniso_params: [opts.warpScale ?? 1.0, opts.weftScale ?? 1.0, opts.windLift ?? 0.35, floorY],
     });
     const dat = packUniforms(DAT_PARAMS, {

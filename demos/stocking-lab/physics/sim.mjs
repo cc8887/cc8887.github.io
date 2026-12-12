@@ -1,4 +1,4 @@
-import {TinyNedoWebGPUSolver} from './nedo/engine.js?v=body2';
+import {TinyNedoWebGPUSolver} from './nedo/engine.js?v=settle1';
 import {NX,NY} from './fixture.mjs';
 import {limitTension} from './load-level.mjs';
 export async function createSim(mesh,profile=null){
